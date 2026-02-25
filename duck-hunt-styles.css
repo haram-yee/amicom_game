@@ -1,0 +1,39 @@
+/* DUCK HUNT GAME STYLES */
+
+#duckHuntContainer {
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    overflow: hidden;
+    position: relative;
+    background: url('https://i.imgur.com/7bi7aSP.png') no-repeat center center / cover;
+}
+
+.duck {
+    position: absolute;
+    background: url('https://i.imgur.com/sLS7a1E.png') no-repeat;
+    width: 68px; /* Double the original size */
+    height: 64px; /* Double the original size */
+    background-position: -12px -10px; /* Adjust sprite position */
+    transform-origin: center;
+}
+
+.duck.fly-right {
+    animation: fly-horizontal 0.4s steps(3) infinite;
+}
+
+.duck.fly-left {
+    transform: scaleX(-1); /* Flip horizontally */
+    animation: fly-horizontal 0.4s steps(3) infinite;
+}
+
+.duck.shot {
+    background-position: -232px -122px; /* Shot sprite */
+    animation: none; /* Stop flying animation */
+    transition: transform 0.5s ease-out; /* Falling animation */
+}
+
+@keyframes fly-horizontal {
+    from { background-position-x: -12px; }
+    to { background-position-x: -222px; }
+}

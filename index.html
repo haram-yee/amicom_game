@@ -1,14 +1,375 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hello World</title>
-  <link href='/style.css' rel='stylesheet'>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>아주대 미니게임 천국 | AJOU ARCADE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@300;500;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #05070a;
+      --panel: #0d1117;
+      --text: #f0f3f8;
+      --muted: #8b949e;
+      --accent: #00ffaa;
+      --accent-glow: rgba(0, 255, 170, 0.3);
+      --danger: #ff3e3e;
+      --danger-glow: rgba(255, 62, 62, 0.3);
+      --font-main: 'Space Grotesk', sans-serif;
+      --font-pixel: 'Press Start 2P', cursive;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-main);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    /* CRT Effect Overlay */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1000;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                  linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+      background-size: 100% 4px, 3px 100%;
+      opacity: 0.15;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1001;
+      background: radial-gradient(circle, transparent 50%, rgba(0,0,0,0.8) 150%);
+    }
+
+    #app {
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 30px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 10;
+      text-align: center;
+    }
+
+    .logo h1 {
+      font-family: var(--font-pixel);
+      font-size: 52px;
+      color: var(--accent);
+      text-shadow: 
+        4px 4px 0px #000,
+        8px 8px 0px rgba(0, 255, 170, 0.3),
+        0 0 40px var(--accent-glow);
+      letter-spacing: -1px;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .logo p {
+      font-size: 18px;
+      color: #fff;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      font-weight: 500;
+      background: rgba(255,255,255,0.05);
+      padding: 8px 32px;
+      border-radius: 4px;
+      margin-top: 15px;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    #headerActions {
+      position: absolute;
+      right: 40px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .screen {
+      flex: 1;
+      display: none;
+      padding: 0 40px 40px;
+      overflow-y: auto;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 30px;
+      margin-top: 20px;
+      max-width: 1000px;
+      margin-left: auto;
+      margin-right: auto;
+      width: 100%;
+    }
+
+    .game-card {
+      background: var(--panel);
+      border: 2px solid rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .game-card:hover {
+      transform: translateY(-8px) scale(1.02);
+      border-color: var(--accent);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6), 0 0 20px var(--accent-glow);
+    }
+
+    .card-thumb {
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Mole Thumbnail */
+    .game-card[data-game="mole"] .card-thumb { 
+      background: radial-gradient(circle at center, #5c3a21 0%, #1a0f08 100%);
+    }
+    .thumb-mole-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 150px;
+    }
+    .thumb-hole {
+      width: 40px; height: 40px;
+      background: #2a1b10;
+      border-radius: 50%;
+      position: relative;
+      box-shadow: inset 0 5px 10px #000;
+    }
+    .thumb-mole-unit {
+      width: 24px; height: 24px;
+      background: #8b5a2b;
+      border-radius: 50% 50% 10% 10%;
+      position: absolute;
+      bottom: 5px; left: 8px;
+    }
+    .thumb-mole-unit::before {
+      content: ''; position: absolute; top: 6px; left: 5px; width: 3px; height: 3px; background: #000; border-radius: 50%; box-shadow: 10px 0 0 #000;
+    }
+    .thumb-mole-unit.bomb {
+      background: #222;
+      border: 1px solid #ff3e3e;
+    }
+
+    /* Dino Thumbnail */
+    .game-card[data-game="dino"] .card-thumb { background: #05070a; }
+    .thumb-dino-img {
+      width: 70px; height: 70px; /* Bigger */
+      filter: invert(1);
+      position: absolute;
+      left: 40px; bottom: 35px;
+    }
+    .thumb-cactus-in {
+      position: absolute; right: 90px; bottom: 35px; width: 10px; height: 40px; background: #ff3e3e;
+    }
+    .thumb-cactus-in::before, .thumb-cactus-in::after {
+      content: ''; position: absolute; background: #ff3e3e; width: 14px; height: 6px;
+    }
+    .thumb-cactus-in::before { left: -10px; top: 15px; box-shadow: 0 -6px 0 #ff3e3e; }
+    .thumb-cactus-in::after { right: -10px; top: 8px; box-shadow: 0 -6px 0 #ff3e3e; }
+
+    /* Asteroids Thumbnail */
+    .game-card[data-game="asteroids"] .card-thumb { background: #05070a; }
+    .thumb-ship-body { width: 30px; height: 30px; border: 3px solid var(--accent); border-radius: 50%; position: relative; }
+    .thumb-ship-cannon { width: 20px; height: 10px; background: var(--accent); position: absolute; right: -15px; top: 7px; }
+    .thumb-ast-rock { position: absolute; width: 45px; height: 45px; border: 2px solid #8b949e; border-radius: 30% 70% 50% 50%; }
+    .thumb-proj { position: absolute; width: 8px; height: 8px; background: #fff; border-radius: 50%; box-shadow: 0 0 10px var(--accent); }
+
+    /* Duck Hunt Thumbnail */
+    .game-card[data-game="duck"] .card-thumb { background: linear-gradient(180deg, #0d1b2d 0%, #1a1f26 100%); }
+    .thumb-bird-in { position: absolute; width: 45px; height: 30px; background: #8b5a2b; border-radius: 5px; }
+    .thumb-bird-in::before { /* Head */
+      content: ''; position: absolute; right: -15px; top: -8px; width: 18px; height: 18px; background: #2e7d32; border-radius: 50%;
+    }
+    .thumb-bird-in::after { /* Beak */
+      content: ''; position: absolute; right: -24px; top: -2px; width: 12px; height: 6px; background: #ffb300;
+    }
+    .thumb-grass-container { position: absolute; bottom: 0; width: 100%; height: 40px; background: #1b5e20; }
+    .thumb-grass-blade { width: 100%; height: 20px; position: absolute; top: -20px; background-image: linear-gradient(45deg, #2e7d32 25%, transparent 25%), linear-gradient(-45deg, #2e7d32 25%, transparent 25%); background-size: 20px 40px; }
+
+    .card-content { padding: 24px; flex: 1; display: flex; flex-direction: column; }
+    .card-content h3 { font-size: 20px; margin-bottom: 12px; color: #fff; font-weight: 800; }
+    .card-content p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+    .game-container { flex: 1; background: #000; border: 2px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius); position: relative; display: flex; flex-direction: column; max-width: 1200px; margin: 0 auto; width: 100%; }
+    .hud { padding: 15px 30px; background: linear-gradient(180deg, #1a212d 0%, #0d1117 100%); border-bottom: 2px solid rgba(255, 255, 255, 0.05); display: flex; justify-content: space-between; align-items: center; font-family: var(--font-pixel); font-size: 14px; z-index: 20; }
+    #gameViewport { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; background: #05070a; overflow: hidden; }
+    #gameCanvas { position: absolute; max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; object-fit: contain; cursor: crosshair; image-rendering: pixelated; }
+
+    .mole-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 3vw; padding: 4vw; width: 100%; height: 100%; max-width: 800px; max-height: 800px; margin: auto; z-index: 10; }
+    .hole { background: #2a1b10; border-radius: 50%; position: relative; overflow: hidden; box-shadow: inset 0 15px 30px rgba(0,0,0,0.8); border: 4px solid #1a1008; cursor: pointer; }
+    .mole { position: absolute; bottom: -100%; left: 15%; width: 70%; height: 70%; background: linear-gradient(180deg, #8b5a2b 0%, #5c3a21 100%); border-radius: 50% 50% 20% 20%; transition: bottom 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; }
+    .mole::before { content: ''; position: absolute; top: 25%; left: 22%; width: 10%; height: 15%; background: #000; border-radius: 50%; box-shadow: 32px 0 0 #000; }
+    .mole::after { content: ''; position: absolute; top: 27%; left: 24%; width: 4%; height: 6%; background: #fff; border-radius: 50%; box-shadow: 32px 0 0 #fff; }
+    .mole.up { bottom: 10%; }
+    .mole.bomb { background: linear-gradient(180deg, #444 0%, #111 100%); border: 2px solid #666; }
+    .mole.bomb::before { content: ''; position: absolute; top: 25%; left: 20%; width: 12%; height: 18%; background: #ff3e3e; border-radius: 50%; box-shadow: 35px 0 0 #ff3e3e; animation: blink 0.2s infinite alternate; }
+    @keyframes blink { from { opacity: 1; } to { opacity: 0.5; } }
+
+    .btn { padding: 12px 24px; border: 2px solid var(--accent); background: rgba(0, 255, 170, 0.1); color: var(--accent); font-family: var(--font-pixel); font-size: 12px; cursor: pointer; border-radius: 6px; transition: all 0.2s; outline: none; text-transform: uppercase; }
+    .btn:hover { background: var(--accent); color: var(--bg); box-shadow: 0 0 20px var(--accent-glow); transform: scale(1.05); }
+    .btn-ghost { border-color: rgba(255, 255, 255, 0.2); color: var(--text); background: transparent; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); z-index: 2000; display: none; align-items: center; justify-content: center; }
+    .modal { background: var(--panel); border: 3px solid var(--accent); padding: 50px; border-radius: var(--radius); text-align: center; max-width: 450px; width: 90%; box-shadow: 0 0 40px var(--accent-glow); animation: modalIn 0.4s cubic-bezier(0.17, 0.89, 0.32, 1.49); }
+    @keyframes modalIn { from { transform: scale(0.8) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+    .final-score { font-family: var(--font-pixel); font-size: 54px; margin: 30px 0; color: #fff; }
+
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
-  <h1>Hello, world!</h1>
-  <button onclick="console.log('hello');">Press me</button>
-  <script defer type="text/javascript" src="/main.js"></script>
+  <div class="crt-overlay"></div>
+  <div class="vignette"></div>
+
+  <div id="app">
+    <header>
+      <div class="logo">
+        <h1>AJOU ARCADE</h1>
+        <p>아이트래커로 즐기는 4가지 미니게임!</p>
+      </div>
+      <div id="headerActions" class="hidden">
+        <button id="btnBackToMenu" class="btn btn-ghost">MENU</button>
+      </div>
+    </header>
+
+    <main id="screenHome" class="screen active">
+      <div class="game-grid">
+        <div class="game-card" data-game="mole">
+          <div class="card-thumb">
+            <div class="thumb-mole-grid">
+              <div class="thumb-hole"><div class="thumb-mole-unit"></div></div>
+              <div class="thumb-hole"></div>
+              <div class="thumb-hole"><div class="thumb-mole-unit"></div></div>
+              <div class="thumb-hole"></div>
+              <div class="thumb-hole"><div class="thumb-mole-unit bomb"></div></div>
+              <div class="thumb-hole"></div>
+              <div class="thumb-hole"></div>
+              <div class="thumb-hole"></div>
+              <div class="thumb-hole"></div>
+            </div>
+          </div>
+          <div class="card-content">
+            <h3>두더지 잡기</h3>
+            <p>아주대의 평화를 방해하는 두더지들을 응징하세요! 폭탄을 피하고 최대한 많은 두더지를 잡으세요.</p>
+          </div>
+        </div>
+
+        <div class="game-card" data-game="dino">
+          <div class="card-thumb">
+            <img class="thumb-dino-img" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOEAAADhCAMAAAAJbSJIAAAAY1BMVEX///9TU1NJSUlOTk5FRUXx8fHc3NyBgYHGxsZKSkqxsbG0tLRNTU3f399RUVFDQ0OWlpY7Ozv4+Pg5OTkzMzNiYmJ3d3dra2t9fX1YWFheXl6rq6vq6uqenp6FhYXk5OSSkpIICVG/AAAERElEQVR4nO2dfXuyIBSHF5rlSzpra21tte//KR8B2yhFPOoEfH73dfVPzHbupJTDgZ6eAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADCYLRnbEVMJQ0YiDG1HTGVFJbcdMRUY/oeGge2I+7MW0A3lcbaj70H0UlSEZMNVWIRh+BLZjt9MNEBO0fTNMA/yIMgXbFjHm8bLNdyJp1K2XMP6HMIQhm5xZ3gVTy3YMD9uOG/9rxe+Ga4CQW8/Dw3JwNAFYAhD2/GbgSEMbcdvBoYwtB2/GRjC0Hb8ZmAIQ9vxmzEZ2o5vPDC0Hd94YGg7vvHAcNPgy3bIREyGwSPsZDtkIuQrfrCxHTIRGPpvuNMZ5rqavfk/h9skTdOEfgscJRXpV6YRfEvbSeavuzyFcRyXKfm4pGTVgRpBpzrjhk/4MbphyrpmQmE4JzDU0V2Q4LHhruaq+xb13vCdV01yOgV9NnztV0sCwzmB4QO+GsaLN6zG4lmW6cffUSn+oKJv0VoeZD/j+tJuanvzW4iW6Q1HJe8LZwz1Xcvr6QkYCpZveCUb5vLezjHD1cdFJG3V5u2peuJypKwTEW/W8RpxcscMZQKXqc1JSC38lS9Uv03OGQoytTnpvwIGhrYwGfZfW+CpIWGdVpuhyAIfXDPMeeKWp3v540L+krkz5K+TnD8dM1zFjCd7BWyYoINji6mB4ZzAEIYwtA8MYeiBYfcUywIMT4ySBvXRUDJwkOST4bBB0v9pmPEda8qjbaNHpjOMz3sntw+a7nM4oOhhFs4lz99OcSL7T9TNy1rUV2wnOJOuGkq0lYYwVHD1cyiBof+GUcl4InGoXFYdy4rEtkUX67PI4A4V/BLpXw9W3D0NHE/Vu5n5wFBDH86eBIb+GzLyxLY4wHJhEAVenLC5fBAMRYHD8Wo7cCKEmUOP9sxVIaQZYegoMFTwbnduyangdRQtmnFjNYJlwyoaJsvomHwwwzOFenSz2uS2iWesMUxK2q8I9CIOD3rD3n3tFm58F28jdXPbLlhnSNi/lELHrymIM0Pg/hzSDZMy/As6zuGazDjDPf0fkqOaEr0h0xj6xp2h6C71ZviyM7JlGQZyYd5eNKg55MUYZs1mmZ1bsmEEQxL77y/J84z1Marku5uCorZkzbScM8FsneZvPEhoe6rLUcabhOlF0cDFdSYZi/iaLhlmz2xL1UZqST5Dzy+r4r4x8OhndLGAYXXbOj3zS7W3ovMPUHaWhYEOWc4ef38w/fhm8tPw0pwHAphseruCNtNteG6g3rI9oGR6ivh2JUUTab66WX6qDjkffC7Z/m6nVPU4+t2kVes7+e0FDHyabu0j3GH2Z4fH1vaaBEZYL/8ltNaZhjjw6NzjjesB0lmVOeCce18RuCsU5Cjva0q/OmNFTSrWxsbYObhkqmeazhP67oTGX2NsCbAAAAAElFTkSuQmCC" />
+            <div class="thumb-cactus-in" style="right: 100px;"></div>
+          </div>
+          <div class="card-content">
+            <h3>공룡 게임</h3>
+            <p>광활한 캠퍼스를 가로질러 장애물을 뛰어넘으세요! 눈 깜빡 할 사이에 게임오버될 수 있습니다!</p>
+          </div>
+        </div>
+
+        <div class="game-card" data-game="asteroids">
+          <div class="card-thumb">
+            <div class="thumb-ship-body"><div class="thumb-ship-cannon"></div></div>
+            <div class="thumb-ast-rock" style="top: 30px; right: 50px;"></div>
+            <div class="thumb-ast-rock" style="bottom: 30px; left: 50px; scale: 0.8;"></div>
+            <div class="thumb-proj" style="top: 40px; right: 100px;"></div>
+          </div>
+          <div class="card-content">
+            <h3>소행성 격파</h3>
+            <p>다가오는 소행성으로부터 아주대 행성을 수호하세요! 중앙 포대를 조종하여 모든 위협을 제거하세요.</p>
+          </div>
+        </div>
+
+        <div class="game-card" data-game="duck">
+          <div class="card-thumb">
+            <div class="thumb-bird-in" style="top: 40px; left: 30%;"></div>
+            <div class="thumb-bird-in" style="top: 80px; right: 30%; transform: scaleX(-1);"></div>
+            <div class="thumb-grass-container">
+              <div class="thumb-grass-blade"></div>
+            </div>
+          </div>
+          <div class="card-content">
+            <h3>덕 헌트</h3>
+            <p>새를 모두 쫓아내 아주대의 길목을 지켜내세요! 당신의 사격 실력을 뽐내보세요.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <main id="screenGame" class="screen">
+      <div class="game-container">
+        <div class="hud">
+          <div class="hud-left"><span class="hud-title" id="hudGameTitle">GAME</span></div>
+          <div class="hud-center"><span class="hud-score">SCORE: <span id="currentScore">0</span></span></div>
+          <div class="hud-right"><span id="hudExtra" style="color: var(--muted);"></span></div>
+        </div>
+        <div id="gameViewport">
+          <canvas id="gameCanvas"></canvas>
+          <div id="moleGrid" class="mole-grid hidden">
+            <div class="hole" data-index="0"><div class="mole"></div></div>
+            <div class="hole" data-index="1"><div class="mole"></div></div>
+            <div class="hole" data-index="2"><div class="mole"></div></div>
+            <div class="hole" data-index="3"><div class="mole"></div></div>
+            <div class="hole" data-index="4"><div class="mole"></div></div>
+            <div class="hole" data-index="5"><div class="mole"></div></div>
+            <div class="hole" data-index="6"><div class="mole"></div></div>
+            <div class="hole" data-index="7"><div class="mole"></div></div>
+            <div class="hole" data-index="8"><div class="mole"></div></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="modalScore" class="modal-overlay">
+    <div class="modal">
+      <h2 id="modalStatus">GAME OVER</h2>
+      <div class="final-score" id="finalScore">0</div>
+      <p id="modalMsg">훌륭한 실력이네요!</p>
+      <div class="modal-btns">
+        <button id="btnRestart" class="btn">RETRY</button>
+        <button id="btnHome" class="btn btn-ghost">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
 </body>
 </html>
